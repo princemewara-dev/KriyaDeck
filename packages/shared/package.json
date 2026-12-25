@@ -1,0 +1,20 @@
+{
+  "name": "@autopilot/shared",
+  "version": "1.0.0",
+  "description": "Shared types, interfaces and schemas for AutoPilot AI",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.3"
+  }
+}

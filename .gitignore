@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment & Secrets (NEVER commit real secrets!)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Android / Capacitor local build files
+apps/web/android/local.properties
+apps/web/android/.gradle/
+apps/web/android/app/build/
+apps/web/android/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & local automation artifacts
+*.log
+npm-debug.log*
+pnpm-debug.log*
+automation-workspace/logs/
+automation-workspace/reports/
+automation-workspace/test_reports/

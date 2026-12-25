@@ -1,0 +1,22 @@
+{
+  "name": "@autopilot/nodes",
+  "version": "1.0.0",
+  "description": "Modular node definitions and execution implementations for AutoPilot AI",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "@autopilot/shared": "workspace:*",
+    "@autopilot/ai": "workspace:*",
+    "playwright": "^1.63.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.3"
+  }
+}

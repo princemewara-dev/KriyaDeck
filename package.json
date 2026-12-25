@@ -1,0 +1,32 @@
+{
+  "name": "autopilot-ai-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AutoPilot AI - Production-ready, self-hosted, AI-first visual automation platform",
+  "scripts": {
+    "build": "pnpm -r --filter \"@autopilot/*\" run build",
+    "dev": "pnpm --parallel --filter \"@autopilot/api\" --filter \"@autopilot/worker\" --filter \"@autopilot/web\" run dev",
+    "dev:api": "pnpm --filter @autopilot/api run dev",
+    "dev:worker": "pnpm --filter @autopilot/worker run dev",
+    "dev:web": "pnpm --filter @autopilot/web run dev",
+    "db:generate": "pnpm --filter @autopilot/database run generate",
+    "db:push": "pnpm --filter @autopilot/database run push",
+    "db:migrate": "pnpm --filter @autopilot/database run migrate",
+    "db:seed": "pnpm --filter @autopilot/database run seed",
+    "lint": "pnpm -r run lint"
+  },
+  "keywords": [
+    "automation",
+    "ai",
+    "workflow",
+    "react-flow",
+    "fastify",
+    "nextjs",
+    "bullmq"
+  ],
+  "author": "AutoPilot AI Team",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

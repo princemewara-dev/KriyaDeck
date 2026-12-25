@@ -1,0 +1,68 @@
+{
+  "autopilotVersion": "1.0.0",
+  "name": "LinkedIn Profile & Post Maintenance (HITL Safe)",
+  "description": "Weekly scheduled workflow that drafts LinkedIn posts & headline/bio suggestions from your project milestones using free local Ollama AI, and pauses at a Human Approval Gate before publishing via the official LinkedIn API.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "linkedin_cron",
+      "type": "custom",
+      "position": { "x": 100, "y": 150 },
+      "data": {
+        "id": "linkedin_cron",
+        "type": "trigger.schedule",
+        "name": "Weekly Monday 9 AM",
+        "category": "trigger",
+        "parameters": { "cron": "0 9 * * 1" }
+      }
+    },
+    {
+      "id": "linkedin_ai_draft",
+      "type": "custom",
+      "position": { "x": 380, "y": 150 },
+      "data": {
+        "id": "linkedin_ai_draft",
+        "type": "ai.llm",
+        "name": "AI Post & Bio Drafter (Ollama)",
+        "category": "ai",
+        "parameters": {
+          "provider": "ollama",
+          "model": "llama3.2",
+          "prompt": "Draft 1 concise LinkedIn post summarizing this week's shipped project milestone and suggest 1 headline polish. Keep tone authentic and non-spammy."
+        }
+      }
+    },
+    {
+      "id": "linkedin_human_gate",
+      "type": "custom",
+      "position": { "x": 660, "y": 150 },
+      "data": {
+        "id": "linkedin_human_gate",
+        "type": "logic.approval",
+        "name": "Human Approval Gate",
+        "category": "logic",
+        "parameters": { "requiresApproval": true }
+      }
+    },
+    {
+      "id": "linkedin_publish_api",
+      "type": "custom",
+      "position": { "x": 940, "y": 150 },
+      "data": {
+        "id": "linkedin_publish_api",
+        "type": "data.http",
+        "name": "LinkedIn UGC API (Official)",
+        "category": "data",
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.linkedin.com/v2/ugcPosts"
+        }
+      }
+    }
+  ],
+  "edges": [
+    { "id": "li_c1", "source": "linkedin_cron", "target": "linkedin_ai_draft", "animated": true },
+    { "id": "li_c2", "source": "linkedin_ai_draft", "target": "linkedin_human_gate", "animated": true },
+    { "id": "li_c3", "source": "linkedin_human_gate", "target": "linkedin_publish_api", "animated": true }
+  ]
+}

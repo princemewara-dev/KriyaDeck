@@ -1,0 +1,28 @@
+{
+  "name": "@autopilot/worker",
+  "version": "1.0.0",
+  "description": "AutoPilot AI Distributed Worker Daemon",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "@autopilot/config": "workspace:*",
+    "@autopilot/database": "workspace:*",
+    "@autopilot/nodes": "workspace:*",
+    "@autopilot/shared": "workspace:*",
+    "@autopilot/workflow-engine": "workspace:*",
+    "bullmq": "^5.41.6",
+    "ioredis": "^5.6.0",
+    "playwright": "^1.63.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.8",
+    "rimraf": "^6.0.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}
