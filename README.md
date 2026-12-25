@@ -133,7 +133,12 @@ ollama serve
 
 ---
 
-## Honest Android OS Boundaries
+## Honest Android OS Boundaries & Security
+- **On-Device Security Hardening:**
+  - **Android Keystore AES-256-GCM (`SecureVault.java`)** encrypts API keys, Telegram bot tokens, and LinkedIn tokens at rest (with `android:allowBackup="false"` and automatic legacy migration).
+  - **HTTPS-Only Network Config (`network_security_config.xml`)** blocks cleartext `http://` globally (allowing loopback `localhost` / `127.0.0.1` / `10.0.2.2` only).
+  - **OTP & Card Number Masking** (ON by default) redacts 4–8 digit OTP/PIN/CVV codes and masks 12–19 digit card/account numbers before local event logs, Telegram forwarding, or cloud AI calls.
+  - **Biometric / Device PIN App Lock & `FLAG_SECURE`** (opt-in toggles in **Settings → Safety & Approvals**).
 - **SMS Monitoring & Auto-Block:** The built-in Android listener currently monitors Email (Gmail, Outlook, Yahoo), WhatsApp, and Instagram notifications. Android 10–16 only permits the default SMS app (e.g., Google Messages) to silently block or report spam SMS.
 - **Cross-App Cache Clearing:** `CLEAR_APP_CACHE` is restricted to system apps; KriyaDeck does not abuse Accessibility APIs to automate Settings taps.
 - **On-Device Model Isolation:** Android blocks third-party apps from reading private model sandboxes of other apps (like Google AI Edge Gallery).

@@ -64,6 +64,11 @@ public class AutoPilotNotificationListener extends NotificationListenerService {
     public static final String KEY_LINKEDIN_TOKEN = "linkedin_access_token";
     public static final String KEY_LINKEDIN_URN = "linkedin_person_urn";
 
+    // On-device security hardening toggles
+    public static final String KEY_MASK_SENSITIVE = "mask_sensitive_data";
+    public static final String KEY_APP_LOCK = "app_lock_enabled";
+    public static final String KEY_BLOCK_SCREENSHOTS = "block_screenshots_enabled";
+
     public static final String ALERT_CHANNEL_ID = "autopilot_important_alerts";
 
     private static final int MAX_EVENTS = 50;
@@ -235,13 +240,16 @@ public class AutoPilotNotificationListener extends NotificationListenerService {
             boolean onlyImportant = prefs.getBoolean(KEY_ONLY_IMPORTANT, true);
             boolean localAlerts = prefs.getBoolean(KEY_LOCAL_ALERTS, true);
 
+            boolean maskSensitive = prefs.getBoolean(KEY_MASK_SENSITIVE, true);
+            String loggedBody = maskSensitive ? maskSensitiveData(body) : body;
+
             String ts = new SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(new Date(now));
             JSONObject event = new JSONObject();
             event.put("id", String.valueOf(now));
             event.put("app", sourceApp);
             event.put("package", pkg);
             event.put("sender", title.isEmpty() ? sourceApp : title);
-            event.put("message", body.length() > 400 ? body.substring(0, 400) + "..." : body);
+            event.put("message", loggedBody.length() > 400 ? loggedBody.substring(0, 400) + "..." : loggedBody);
             event.put("category", category);
             event.put("timestamp", ts);
             event.put("sentLocal", false);
@@ -256,7 +264,7 @@ public class AutoPilotNotificationListener extends NotificationListenerService {
                 if (localOk) incrementInt(prefs, KEY_TOTAL_LOCAL);
             }
 
-            String token = prefs.getString(KEY_BOT_TOKEN, "").trim();
+            String token = SecureVault.getSecret(prefs, KEY_BOT_TOKEN);
             String chatId = prefs.getString(KEY_CHAT_ID, "").trim();
             boolean shouldSendTelegram = matchesFilter && !token.isEmpty() && !chatId.isEmpty();
 
@@ -265,7 +273,7 @@ public class AutoPilotNotificationListener extends NotificationListenerService {
                 return;
             }
 
-            final String messageText = buildTelegramMessage(sourceApp, category, title, body, ts);
+            final String messageText = buildTelegramMessage(sourceApp, category, title, loggedBody, ts);
             final JSONObject eventCopy = event;
             final Context appCtx = getApplicationContext();
 
@@ -451,17 +459,49 @@ public class AutoPilotNotificationListener extends NotificationListenerService {
         return "llama-3.3-70b-versatile";
     }
 
+    public static String maskSensitiveData(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        String masked = raw;
+        // Redact 4-8 digit OTP / PIN / verification / CVV / passcode tokens when paired with security keywords
+        masked = masked.replaceAll(
+            "(?i)\\b(otp|one[- ]?time(?:\\s+password)?|verification\\s+code|security\\s+code|passcode|cvv|cvc|pin|auth\\s+code)\\b([^0-9]{0,20})(\\d{4,8})\\b",
+            "$1$2[REDACTED]"
+        );
+        // Also catch "<4-8 digits> is your OTP / verification code" phrasing
+        masked = masked.replaceAll(
+            "(?i)\\b(\\d{4,8})\\b([^0-9]{0,24}\\b(?:is\\s+your|otp|verification\\s+code|one[- ]?time|security\\s+code|passcode)\\b)",
+            "[REDACTED]$2"
+        );
+        // Mask 12-19 digit card/account numbers (with optional spaces or hyphens), keeping only last 4 digits
+        java.util.regex.Matcher cardMatcher = java.util.regex.Pattern
+            .compile("\\b(?:\\d[ -]?){12,18}\\d\\b")
+            .matcher(masked);
+        StringBuffer sb = new StringBuffer();
+        while (cardMatcher.find()) {
+            String hit = cardMatcher.group();
+            String digits = hit.replaceAll("[^0-9]", "");
+            if (digits.length() >= 12) {
+                String last4 = digits.substring(digits.length() - 4);
+                cardMatcher.appendReplacement(sb, "XXXX-XXXX-" + last4);
+            } else {
+                cardMatcher.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(hit));
+            }
+        }
+        cardMatcher.appendTail(sb);
+        return sb.toString();
+    }
+
     public static String getKeyForProvider(SharedPreferences prefs, String provider) {
         String p = provider == null ? "groq" : provider.trim().toLowerCase(Locale.ROOT);
         String dedicated = "";
-        if ("groq".equals(p)) dedicated = prefs.getString(KEY_AI_GROQ_KEY, "");
-        else if ("openrouter".equals(p)) dedicated = prefs.getString(KEY_AI_OPENROUTER_KEY, "");
-        else if ("gemini".equals(p)) dedicated = prefs.getString(KEY_AI_GEMINI_KEY, "");
+        if ("groq".equals(p)) dedicated = SecureVault.getSecret(prefs, KEY_AI_GROQ_KEY);
+        else if ("openrouter".equals(p)) dedicated = SecureVault.getSecret(prefs, KEY_AI_OPENROUTER_KEY);
+        else if ("gemini".equals(p)) dedicated = SecureVault.getSecret(prefs, KEY_AI_GEMINI_KEY);
         if (dedicated != null && !dedicated.trim().isEmpty()) return dedicated.trim();
-        // Backward compatibility with legacy single key slot
+        // Backward compatibility with legacy single key slot (auto-migrates into Keystore vault)
         String legacyProvider = prefs.getString(KEY_AI_PROVIDER, "groq").trim().toLowerCase(Locale.ROOT);
         if (p.equals(legacyProvider)) {
-            String legacy = prefs.getString(KEY_AI_API_KEY, "");
+            String legacy = SecureVault.getSecret(prefs, KEY_AI_API_KEY);
             if (legacy != null && !legacy.trim().isEmpty()) return legacy.trim();
         }
         return "";

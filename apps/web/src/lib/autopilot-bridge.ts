@@ -25,6 +25,11 @@ export interface BridgeStatus {
   directAiAutoFailover?: boolean;
   linkedinConfigured?: boolean;
   linkedinUrn?: string;
+  keystoreEncrypted?: boolean;
+  maskSensitiveEnabled?: boolean;
+  appLockEnabled?: boolean;
+  blockScreenshotsEnabled?: boolean;
+  deviceSecure?: boolean;
 }
 
 export interface CapturedEvent {
@@ -61,6 +66,11 @@ export interface AutoPilotBridgeInterface {
   saveLinkedInConfig(opts: { accessToken?: string; personUrn?: string; clear?: boolean }): Promise<BridgeStatus>;
   shareToLinkedIn(opts: { text: string }): Promise<{ ok: boolean; message: string }>;
   publishLinkedInPost(opts: { text: string }): Promise<{ ok: boolean; message: string }>;
+  saveSecurityConfig(opts: {
+    maskSensitiveEnabled?: boolean;
+    appLockEnabled?: boolean;
+    blockScreenshotsEnabled?: boolean;
+  }): Promise<BridgeStatus>;
 }
 
 export const AutoPilotBridge = registerPlugin<AutoPilotBridgeInterface>('AutoPilotBridge');

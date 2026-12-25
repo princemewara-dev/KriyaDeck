@@ -52,6 +52,12 @@ export default function SettingsPage() {
   const [autoFailover, setAutoFailover] = useState(true);
   const [phoneAiKeySaved, setPhoneAiKeySaved] = useState(false);
   const [phoneAiStatus, setPhoneAiStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [keystoreEncrypted, setKeystoreEncrypted] = useState<boolean | null>(null);
+  const [maskSensitiveEnabled, setMaskSensitiveEnabled] = useState(true);
+  const [appLockEnabled, setAppLockEnabled] = useState(false);
+  const [blockScreenshotsEnabled, setBlockScreenshotsEnabled] = useState(false);
+  const [deviceSecure, setDeviceSecure] = useState(true);
+  const [securityMsg, setSecurityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     const s = loadAppSettings();
@@ -79,6 +85,11 @@ export default function SettingsPage() {
           setOpenrouterSaved(Boolean(st.directAiOpenRouterConfigured));
           setGeminiSaved(Boolean(st.directAiGeminiConfigured));
           setAutoFailover(st.directAiAutoFailover !== false);
+          if (typeof st.keystoreEncrypted === 'boolean') setKeystoreEncrypted(st.keystoreEncrypted);
+          setMaskSensitiveEnabled(st.maskSensitiveEnabled !== false);
+          setAppLockEnabled(Boolean(st.appLockEnabled));
+          setBlockScreenshotsEnabled(Boolean(st.blockScreenshotsEnabled));
+          setDeviceSecure(st.deviceSecure !== false);
         })
         .catch(() => null);
     }
@@ -494,6 +505,121 @@ export default function SettingsPage() {
               <span>
                 When enabled, approval gates pause execution with status <code>WAITING</code> until approved in Executions.
               </span>
+            </div>
+
+            <div className="border-t border-[#262a31] pt-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-white">On-Device Android Security Hardening</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Real protections inside the KriyaDeck Android APK to prevent leaks if someone accesses your unlocked phone.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                    HTTPS-ONLY
+                  </span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-teal-500/10 text-teal-300 border border-teal-500/25">
+                    {keystoreEncrypted === null ? 'KEYSTORE' : keystoreEncrypted ? 'KEYSTORE AES-256' : 'KEYSTORE N/A'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-3 bg-[#0b0d0f] border border-[#262a31] rounded-xl p-4">
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="text-xs font-semibold text-white">OTP &amp; Card Number Masking</div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Automatically redacts 4–8 digit OTP/PIN/CVV codes and masks card/account numbers before saving logs, forwarding to Telegram, or calling cloud AI.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={maskSensitiveEnabled}
+                    disabled={!isNative}
+                    onChange={async (e) => {
+                      const next = e.target.checked;
+                      setSecurityMsg(null);
+                      try {
+                        const st = await AutoPilotBridge.saveSecurityConfig({ maskSensitiveEnabled: next });
+                        setMaskSensitiveEnabled(st.maskSensitiveEnabled !== false);
+                        setSecurityMsg({ ok: true, text: next ? 'OTP & card masking enabled.' : 'Warning: OTP masking turned off.' });
+                      } catch (err: any) {
+                        setSecurityMsg({ ok: false, text: err?.message || 'Failed to save setting.' });
+                      }
+                    }}
+                    className="accent-emerald-500 w-4 h-4 mt-1 shrink-0"
+                  />
+                </label>
+
+                <div className="border-t border-[#262a31]" />
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="text-xs font-semibold text-white">Biometric / Device PIN App Lock</div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Locks KriyaDeck when it leaves the foreground and requires fingerprint, face, or device PIN on reopen.
+                      {!deviceSecure && isNative ? ' (Set a phone PIN/fingerprint in Android Settings first.)' : ''}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={appLockEnabled}
+                    disabled={!isNative}
+                    onChange={async (e) => {
+                      const next = e.target.checked;
+                      setSecurityMsg(null);
+                      try {
+                        const st = await AutoPilotBridge.saveSecurityConfig({ appLockEnabled: next });
+                        setAppLockEnabled(Boolean(st.appLockEnabled));
+                        setSecurityMsg({ ok: true, text: next ? 'App Lock enabled! Re-opening KriyaDeck will require unlock.' : 'App Lock disabled.' });
+                      } catch (err: any) {
+                        setSecurityMsg({ ok: false, text: err?.message || 'Enable a phone screen lock first.' });
+                      }
+                    }}
+                    className="accent-teal-500 w-4 h-4 mt-1 shrink-0"
+                  />
+                </label>
+
+                <div className="border-t border-[#262a31]" />
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="text-xs font-semibold text-white">Block Screenshots &amp; Recents Preview</div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Enables Android <code>FLAG_SECURE</code> so screenshots, screen recording, and task-switcher previews hide KriyaDeck.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={blockScreenshotsEnabled}
+                    disabled={!isNative}
+                    onChange={async (e) => {
+                      const next = e.target.checked;
+                      setSecurityMsg(null);
+                      try {
+                        const st = await AutoPilotBridge.saveSecurityConfig({ blockScreenshotsEnabled: next });
+                        setBlockScreenshotsEnabled(Boolean(st.blockScreenshotsEnabled));
+                        setSecurityMsg({ ok: true, text: next ? 'Screenshot protection (FLAG_SECURE) enabled.' : 'Screenshot protection disabled.' });
+                      } catch (err: any) {
+                        setSecurityMsg({ ok: false, text: err?.message || 'Failed to update setting.' });
+                      }
+                    }}
+                    className="accent-teal-500 w-4 h-4 mt-1 shrink-0"
+                  />
+                </label>
+              </div>
+
+              {securityMsg && (
+                <p className={`text-xs ${securityMsg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {securityMsg.text}
+                </p>
+              )}
+              {!isNative && (
+                <p className="text-[11px] text-slate-500">
+                  Hardware Keystore, Biometric App Lock, and FLAG_SECURE are active inside the Android APK.
+                </p>
+              )}
             </div>
           </div>
         )}

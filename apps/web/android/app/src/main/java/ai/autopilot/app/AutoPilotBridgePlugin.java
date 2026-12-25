@@ -46,13 +46,12 @@ public class AutoPilotBridgePlugin extends Plugin {
             AutoPilotNotificationListener.PREFS_NAME, Context.MODE_PRIVATE
         );
         JSObject ret = new JSObject();
-        String token = prefs.getString(AutoPilotNotificationListener.KEY_BOT_TOKEN, "");
-        String aiKey = prefs.getString(AutoPilotNotificationListener.KEY_AI_API_KEY, "");
+        String token = SecureVault.getSecret(prefs, AutoPilotNotificationListener.KEY_BOT_TOKEN);
         ret.put("notificationAccessGranted", hasNotificationAccess());
         ret.put("postNotificationsGranted", hasPostNotifPermission());
         ret.put("enabled", prefs.getBoolean(AutoPilotNotificationListener.KEY_ENABLED, false));
         ret.put("localAlertsEnabled", prefs.getBoolean(AutoPilotNotificationListener.KEY_LOCAL_ALERTS, true));
-        ret.put("botTokenConfigured", token != null && !token.trim().isEmpty());
+        ret.put("botTokenConfigured", !token.isEmpty());
         ret.put("chatId", prefs.getString(AutoPilotNotificationListener.KEY_CHAT_ID, ""));
         ret.put("watchGmail", prefs.getBoolean(AutoPilotNotificationListener.KEY_WATCH_GMAIL, true));
         ret.put("watchWhatsApp", prefs.getBoolean(AutoPilotNotificationListener.KEY_WATCH_WHATSAPP, true));
@@ -74,10 +73,17 @@ public class AutoPilotBridgePlugin extends Plugin {
         ret.put("directAiOpenRouterConfigured", !openrouterKey.isEmpty());
         ret.put("directAiGeminiConfigured", !geminiKey.isEmpty());
         ret.put("directAiAutoFailover", prefs.getBoolean(AutoPilotNotificationListener.KEY_AI_AUTO_FAILOVER, true));
-        String liToken = prefs.getString(AutoPilotNotificationListener.KEY_LINKEDIN_TOKEN, "");
+        String liToken = SecureVault.getSecret(prefs, AutoPilotNotificationListener.KEY_LINKEDIN_TOKEN);
         String liUrn = prefs.getString(AutoPilotNotificationListener.KEY_LINKEDIN_URN, "");
-        ret.put("linkedinConfigured", liToken != null && !liToken.trim().isEmpty() && liUrn != null && !liUrn.trim().isEmpty());
+        ret.put("linkedinConfigured", !liToken.isEmpty() && liUrn != null && !liUrn.trim().isEmpty());
         ret.put("linkedinUrn", liUrn != null ? liUrn : "");
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE);
+        boolean deviceSecure = km != null && km.isDeviceSecure();
+        ret.put("keystoreEncrypted", SecureVault.isVaultAvailable());
+        ret.put("maskSensitiveEnabled", prefs.getBoolean(AutoPilotNotificationListener.KEY_MASK_SENSITIVE, true));
+        ret.put("appLockEnabled", prefs.getBoolean(AutoPilotNotificationListener.KEY_APP_LOCK, false));
+        ret.put("blockScreenshotsEnabled", prefs.getBoolean(AutoPilotNotificationListener.KEY_BLOCK_SCREENSHOTS, false));
+        ret.put("deviceSecure", deviceSecure);
         call.resolve(ret);
     }
 
@@ -141,7 +147,7 @@ public class AutoPilotBridgePlugin extends Plugin {
         if (call.hasOption("botToken")) {
             String token = call.getString("botToken", "");
             if (token != null && !token.trim().isEmpty()) {
-                editor.putString(AutoPilotNotificationListener.KEY_BOT_TOKEN, token.trim());
+                SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_BOT_TOKEN, token.trim());
             }
         }
         if (call.hasOption("clearBotToken") && Boolean.TRUE.equals(call.getBoolean("clearBotToken"))) {
@@ -191,23 +197,23 @@ public class AutoPilotBridgePlugin extends Plugin {
             String k = call.getString("apiKey", "");
             if (k != null && !k.trim().isEmpty()) {
                 String clean = k.trim();
-                editor.putString(AutoPilotNotificationListener.KEY_AI_API_KEY, clean);
-                if ("groq".equals(provider)) editor.putString(AutoPilotNotificationListener.KEY_AI_GROQ_KEY, clean);
-                else if ("openrouter".equals(provider)) editor.putString(AutoPilotNotificationListener.KEY_AI_OPENROUTER_KEY, clean);
-                else if ("gemini".equals(provider)) editor.putString(AutoPilotNotificationListener.KEY_AI_GEMINI_KEY, clean);
+                SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_AI_API_KEY, clean);
+                if ("groq".equals(provider)) SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_AI_GROQ_KEY, clean);
+                else if ("openrouter".equals(provider)) SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_AI_OPENROUTER_KEY, clean);
+                else if ("gemini".equals(provider)) SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_AI_GEMINI_KEY, clean);
             }
         }
         if (call.hasOption("groqKey")) {
             String k = call.getString("groqKey", "").trim();
-            if (!k.isEmpty()) editor.putString(AutoPilotNotificationListener.KEY_AI_GROQ_KEY, k);
+            if (!k.isEmpty()) SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_AI_GROQ_KEY, k);
         }
         if (call.hasOption("openrouterKey")) {
             String k = call.getString("openrouterKey", "").trim();
-            if (!k.isEmpty()) editor.putString(AutoPilotNotificationListener.KEY_AI_OPENROUTER_KEY, k);
+            if (!k.isEmpty()) SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_AI_OPENROUTER_KEY, k);
         }
         if (call.hasOption("geminiKey")) {
             String k = call.getString("geminiKey", "").trim();
-            if (!k.isEmpty()) editor.putString(AutoPilotNotificationListener.KEY_AI_GEMINI_KEY, k);
+            if (!k.isEmpty()) SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_AI_GEMINI_KEY, k);
         }
         if (call.hasOption("clearApiKey") && Boolean.TRUE.equals(call.getBoolean("clearApiKey"))) {
             editor.remove(AutoPilotNotificationListener.KEY_AI_API_KEY);
@@ -247,9 +253,13 @@ public class AutoPilotBridgePlugin extends Plugin {
             return;
         }
 
+        final String safePrompt = prefs.getBoolean(AutoPilotNotificationListener.KEY_MASK_SENSITIVE, true)
+            ? AutoPilotNotificationListener.maskSensitiveData(userPrompt)
+            : userPrompt;
+
         EXECUTOR.execute(() -> {
             AutoPilotNotificationListener.SendResult res = AutoPilotNotificationListener.callDirectAiWithFailover(
-                prefs, provider, model, argKey, systemPrompt, userPrompt
+                prefs, provider, model, argKey, systemPrompt, safePrompt
             );
             JSObject ret = new JSObject();
             ret.put("ok", res.ok);
@@ -277,7 +287,7 @@ public class AutoPilotBridgePlugin extends Plugin {
         String argChat = call.getString("chatId", "");
         String token = (argToken != null && !argToken.trim().isEmpty())
             ? argToken.trim()
-            : prefs.getString(AutoPilotNotificationListener.KEY_BOT_TOKEN, "").trim();
+            : SecureVault.getSecret(prefs, AutoPilotNotificationListener.KEY_BOT_TOKEN);
         String chatId = (argChat != null && !argChat.trim().isEmpty())
             ? argChat.trim()
             : prefs.getString(AutoPilotNotificationListener.KEY_CHAT_ID, "").trim();
@@ -347,7 +357,7 @@ public class AutoPilotBridgePlugin extends Plugin {
         } else {
             if (call.hasOption("accessToken")) {
                 String tok = call.getString("accessToken", "").trim();
-                if (!tok.isEmpty()) editor.putString(AutoPilotNotificationListener.KEY_LINKEDIN_TOKEN, tok);
+                if (!tok.isEmpty()) SecureVault.putSecret(editor, AutoPilotNotificationListener.KEY_LINKEDIN_TOKEN, tok);
             }
             if (call.hasOption("personUrn")) {
                 editor.putString(AutoPilotNotificationListener.KEY_LINKEDIN_URN, call.getString("personUrn", "").trim());
@@ -409,7 +419,7 @@ public class AutoPilotBridgePlugin extends Plugin {
         SharedPreferences prefs = getContext().getSharedPreferences(
             AutoPilotNotificationListener.PREFS_NAME, Context.MODE_PRIVATE
         );
-        String token = prefs.getString(AutoPilotNotificationListener.KEY_LINKEDIN_TOKEN, "").trim();
+        String token = SecureVault.getSecret(prefs, AutoPilotNotificationListener.KEY_LINKEDIN_TOKEN);
         String urn = prefs.getString(AutoPilotNotificationListener.KEY_LINKEDIN_URN, "").trim();
         String text = call.getString("text", "").trim();
 
@@ -421,5 +431,45 @@ public class AutoPilotBridgePlugin extends Plugin {
             ret.put("message", res.message);
             call.resolve(ret);
         });
+    }
+
+    @PluginMethod
+    public void saveSecurityConfig(PluginCall call) {
+        SharedPreferences prefs = getContext().getSharedPreferences(
+            AutoPilotNotificationListener.PREFS_NAME, Context.MODE_PRIVATE
+        );
+        SharedPreferences.Editor editor = prefs.edit();
+        if (call.hasOption("maskSensitiveEnabled")) {
+            editor.putBoolean(
+                AutoPilotNotificationListener.KEY_MASK_SENSITIVE,
+                Boolean.TRUE.equals(call.getBoolean("maskSensitiveEnabled"))
+            );
+        }
+        if (call.hasOption("appLockEnabled")) {
+            boolean wantLock = Boolean.TRUE.equals(call.getBoolean("appLockEnabled"));
+            if (wantLock) {
+                android.app.KeyguardManager km = (android.app.KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE);
+                if (km == null || !km.isDeviceSecure()) {
+                    call.reject("Set a phone PIN, Pattern, or Fingerprint first before enabling App Lock.");
+                    return;
+                }
+            }
+            editor.putBoolean(AutoPilotNotificationListener.KEY_APP_LOCK, wantLock);
+        }
+        if (call.hasOption("blockScreenshotsEnabled")) {
+            boolean block = Boolean.TRUE.equals(call.getBoolean("blockScreenshotsEnabled"));
+            editor.putBoolean(AutoPilotNotificationListener.KEY_BLOCK_SCREENSHOTS, block);
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    if (block) {
+                        getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                    } else {
+                        getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                    }
+                });
+            }
+        }
+        editor.apply();
+        getStatus(call);
     }
 }
