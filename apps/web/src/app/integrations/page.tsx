@@ -18,19 +18,24 @@ import { Capacitor } from '@capacitor/core';
 import { AutoPilotBridge } from '@/lib/autopilot-bridge';
 import { fetchWithTimeout, getApiUrl } from '@/lib/runtime-config';
 
-const DEFAULT_LINKEDIN_DRAFT = `Think of n8n, but built to live right on your Android phone instead of a 24/7 server.
+const DEFAULT_LINKEDIN_DRAFT = `Think of n8n, but built as a standalone Android + web node automation studio instead of requiring a 24/7 server.
 
-I've been building KriyaDeck - a standalone mobile + web node automation studio made with Next.js, Capacitor, and Android's Notification Listener.
+I open-sourced KriyaDeck (Next.js, Capacitor, and Android's NotificationListenerService).
 
-What it does right now:
-- Turns noisy Gmail, WhatsApp, Instagram & UPI notifications into clean priority workflows
-- 20+ editable presets: exam & bank security alerts, plus a Cybersecurity + fresher job fit checker
-- Visual node builder with Human-in-the-Loop approval gates
-- Free cloud AI failover (Groq -> OpenRouter -> Gemini)
+What actually works right now:
+- Filters Email (Gmail, Outlook, Yahoo), WhatsApp & Instagram notifications on-device using rules and keywords
+- Visual node builder (@xyflow/react) with local storage and dry-run testing
+- 19 editable starter templates (exam & security alerts, message recaps, drafts with Human-in-the-Loop approval)
+- Optional free-tier AI key failover (Groq -> OpenRouter -> Gemini) + optional Ollama on PC
+- 1-tap share to LinkedIn composer (and optional Official UGC API with your own token)
 
-What's the first task you'd automate on your phone?
+It respects Android OS boundaries - it does not silently block SMS or clear other apps' caches.
 
-#AndroidDev #n8n #NextJS #Automation #Cybersecurity #BuildInPublic`;
+GitHub (MIT License): https://github.com/princemewara-dev/KriyaDeck
+
+What everyday phone task would you automate first?
+
+#AndroidDev #n8n #NextJS #OpenSource #Automation #BuildInPublic`;
 
 interface Integration {
   id: string;
@@ -212,7 +217,7 @@ export default function IntegrationsPage() {
       <div className="bg-[#13161a] border border-teal-600/30 rounded-2xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-teal-600/15 border border-teal-600/30 flex items-center justify-center text-teal-400">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-teal-600/15 border border-teal-600/30 flex items-center justify-center text-teal-400">
               <Share2 className="w-5 h-5" />
             </div>
             <div>

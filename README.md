@@ -32,7 +32,7 @@ Most automation tools (`n8n`, Make, Zapier) expect an always-on server or paid c
 
 ```mermaid
 flowchart LR
-  N["Android Notifications\n(Gmail · WhatsApp · IG · SMS · UPI)"] --> L["NotificationListenerService\n(On-Device Filter)"]
+  N["Android Notifications\n(Email · WhatsApp · Instagram)"] --> L["NotificationListenerService\n(On-Device Filter)"]
   L --> W["KriyaDeck Visual Workflow\n(Triggers · AI · IF/Else)"]
   W --> AI["Free AI Failover\nGroq → OpenRouter → Gemini\n(or Ollama on PC)"]
   AI --> G["Human-in-the-Loop Gate\n(Review / Approve)"]
@@ -43,12 +43,12 @@ flowchart LR
 
 ---
 
-## Key Features & Built-In Presets (19+)
+## Key Features & Built-In Templates (19)
 
 | Category | Workflows | Mode |
 | :--- | :--- | :--- |
-| **Security** | `SMS Spam Filter and Alert` *(4-node connected pipeline for fake-earning/KYC/lottery SMS)*, `Bank, OTP & Login Security Watch` | Standalone Phone |
-| **Study & Career** | `Job Offer & Placement Tracker (Cyber + Fresher Fit)` *(6-node pipeline scoring Cybersecurity fit, red flags & 0–1 yr eligibility)*, `College Exam & Timetable Catcher`, `Study Flashcard & Quiz Generator` | Standalone Phone / AI |
+| **Security** | `SMS Spam Filter and Alert` *(editable 4-node template for spam/phishing reminder alerts)*, `Bank, OTP & Login Security Watch` | Template / Phone |
+| **Study & Career** | `Job Offer & Placement Tracker` *(editable 6-node prompt template — uses your optional AI key)*, `College Exam & Timetable Catcher`, `Study Flashcard & Quiz Generator` | Template / AI |
 | **Phone Alerts** | `Morning Priority Digest`, `WhatsApp Priority Message Recap`, `Focus Mode Quiet-Hours Digest` | Standalone Phone |
 | **Social & Creator** | `Instagram DM & Collab Alert Filter`, `Instagram Story & Reel Draft Planner`, `Instagram Comment Reply Assistant`, `LinkedIn Profile & Post Maintenance` | Draft + Approval (HITL) |
 | **Finance & Productivity** | `Daily Expense & UPI Spend Recap`, `Gmail Smart Inbox Triage`, `Notes → Action Items & Deadlines`, `Friday Weekly Review & Next Goals` | Phone / AI Triage |
@@ -132,7 +132,7 @@ ollama serve
 ---
 
 ## Honest Android OS Boundaries
-- **SMS Auto-Block:** Android 10–16 only permits the default SMS app (e.g., Google Messages) to silently block/report spam SMS. KriyaDeck flags suspicious SMS alerts with a high-priority reminder so you can tap **Block & Report Spam**.
+- **SMS Monitoring & Auto-Block:** The built-in Android listener currently monitors Email (Gmail, Outlook, Yahoo), WhatsApp, and Instagram notifications. Android 10–16 only permits the default SMS app (e.g., Google Messages) to silently block or report spam SMS.
 - **Cross-App Cache Clearing:** `CLEAR_APP_CACHE` is restricted to system apps; KriyaDeck does not abuse Accessibility APIs to automate Settings taps.
 - **On-Device Model Isolation:** Android blocks third-party apps from reading private model sandboxes of other apps (like Google AI Edge Gallery).
 - **Package ID:** Kept as `ai.autopilot.app` so existing local installations upgrade seamlessly without losing saved workflows.
