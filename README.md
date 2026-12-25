@@ -1,55 +1,106 @@
+<div align="center">
+
 # KriyaDeck
 
 **Think `n8n` — built to live right on your Android phone instead of a 24/7 server.**
 
-KriyaDeck *(formerly AutoPilot AI)* is a standalone **Android + Web node-based AI automation studio** built with **Next.js, Capacitor, Fastify, BullMQ, PostgreSQL**, and Android's **`NotificationListenerService`**.
+Standalone **Android + Web node-based AI automation studio** powered by Next.js, Capacitor, Fastify, BullMQ, PostgreSQL, and Android's `NotificationListenerService`.
 
-<p align="center">
-  <img src="docs/kriyadeck_showcase.png" alt="KriyaDeck Android Showcase" width="520" />
-</p>
+[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![Android Capacitor](https://img.shields.io/badge/Android-Capacitor-119EFF?logo=android&logoColor=white)](https://capacitorjs.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-14B8A6.svg)](CONTRIBUTING.md)
 
-## Key Features
-- **Standalone Phone Mode** — Runs directly on Android without requiring a laptop or 24/7 server; stores workflows locally on device.
-- **Visual Node Builder (`@xyflow/react`)** — Connected DAG workflows with Triggers, AI Routers, `IF / Else` branches, Code Sandbox, and **Human-in-the-Loop Approval Gates**.
-- **19+ Built-In Workflow Presets** including:
-  - **`SMS Spam Filter and Alert`** *(4-node connected pipeline)* — Flags fake money-earning, lottery, and KYC phishing SMS notifications with a high-priority approval alert so you can Block & Report Spam in Google Messages.
-  - **`Job Offer & Placement Tracker (Cyber + Fresher Fit)`** *(6-node pipeline)* — Scores incoming opportunities for Cybersecurity / InfoSec / SOC / AppSec match, basic scam red flags, and fresher eligibility (`0–1 yr`).
-  - Morning Priority Digest, Bank/OTP Security Watch, College Exam & Timetable Catcher, WhatsApp Priority Recap, Instagram DM Filter, Daily UPI Spend Recap, Study Flashcards, Friday Weekly Review, and DevOps watchers.
-- **Free Cloud AI Failover (On-Device)** — Supports **Groq**, **OpenRouter (`:free` models)**, and **Google Gemini** with automatic provider swap when a quota hits limits — plus offline **Ollama** support on PC.
-- **LinkedIn Integration (HITL Safe)** — 1-tap native Android share to LinkedIn's composer (no API key required) plus optional **Official LinkedIn UGC API (`v2/ugcPosts`)** with user-supplied `OAuth Access Token` + `Person URN` stored strictly on-device.
-- **Honest About Android OS Limits** — Never fakes silent SMS blocking (restricted to default SMS apps on Android 10–16) or automated cross-app cache clearing, and never uses sketchy Accessibility hacks.
+<br />
+<img src="docs/kriyadeck_showcase.png" alt="KriyaDeck Android Dashboard and Workflows Showcase" width="520" />
 
-## Free AI Setup
-Add any optional free-tier API key directly inside **Settings → Free Phone AI** (or in `.env` on PC):
-- **Groq:** `https://console.groq.com`
-- **OpenRouter (`:free` models):** `https://openrouter.ai`
-- **Google Gemini:** `https://aistudio.google.com`
-- **Ollama (Offline PC):** `ollama pull llama3.2 && ollama serve`
+</div>
 
-## Quick Start (PC — Local Dev)
-Prerequisites: **Node.js 20+**, **pnpm 9+**, **PostgreSQL 16**, **Redis 7** (or Docker).
+---
 
+## Why KriyaDeck?
+Most automation tools (`n8n`, Make, Zapier) expect an always-on server or paid cloud plan. **KriyaDeck** *(formerly AutoPilot AI)* flips that model for everyday personal phone automation:
+- Runs **standalone on Android** with zero laptop or 24/7 server required.
+- Uses **free-tier cloud AI failover** (`Groq → OpenRouter → Gemini`) on mobile, plus **100% offline Ollama** on PC.
+- Protects you with **Human-in-the-Loop (HITL) approval gates** so nothing posts or sends blindly.
+- Stays **honest about Android OS boundaries** — no root tricks, no sketchy Accessibility hacks.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  N["Android Notifications\n(Gmail · WhatsApp · IG · SMS · UPI)"] --> L["NotificationListenerService\n(On-Device Filter)"]
+  L --> W["KriyaDeck Visual Workflow\n(Triggers · AI · IF/Else)"]
+  W --> AI["Free AI Failover\nGroq → OpenRouter → Gemini\n(or Ollama on PC)"]
+  AI --> G["Human-in-the-Loop Gate\n(Review / Approve)"]
+  G --> O1["Priority Phone Alert"]
+  G --> O2["LinkedIn Share / Official API"]
+  G --> O3["Optional PC Backend\n(Fastify · BullMQ · Postgres)"]
+```
+
+---
+
+## Key Features & Built-In Presets (19+)
+
+| Category | Workflows | Mode |
+| :--- | :--- | :--- |
+| **Security** | `SMS Spam Filter and Alert` *(4-node connected pipeline for fake-earning/KYC/lottery SMS)*, `Bank, OTP & Login Security Watch` | Standalone Phone |
+| **Study & Career** | `Job Offer & Placement Tracker (Cyber + Fresher Fit)` *(6-node pipeline scoring Cybersecurity fit, red flags & 0–1 yr eligibility)*, `College Exam & Timetable Catcher`, `Study Flashcard & Quiz Generator` | Standalone Phone / AI |
+| **Phone Alerts** | `Morning Priority Digest`, `WhatsApp Priority Message Recap`, `Focus Mode Quiet-Hours Digest` | Standalone Phone |
+| **Social & Creator** | `Instagram DM & Collab Alert Filter`, `Instagram Story & Reel Draft Planner`, `Instagram Comment Reply Assistant`, `LinkedIn Profile & Post Maintenance` | Draft + Approval (HITL) |
+| **Finance & Productivity** | `Daily Expense & UPI Spend Recap`, `Gmail Smart Inbox Triage`, `Notes → Action Items & Deadlines`, `Friday Weekly Review & Next Goals` | Phone / AI Triage |
+| **Dev & Ops** | `GitHub PR & Release Update Watcher`, `Website Uptime & Price Drop Monitor`, `Local Log Aggregator & Error Summary` | Webhook / PC Backend |
+
+### LinkedIn Integration (HITL Safe)
+Inside **Integrations & SaaS Hub**:
+- **1-Tap Native Share** — copies your draft and opens the official LinkedIn Android composer with zero API keys.
+- **Optional Official LinkedIn UGC API (`v2/ugcPosts`)** — bring your own `OAuth Access Token (w_member_social)` and `Person URN` (stored strictly in private on-device `SharedPreferences`).
+
+---
+
+## Tech Stack
+| Layer | Stack |
+| :--- | :--- |
+| **Web & Mobile UI** | Next.js 15, React, TypeScript, Tailwind CSS, `@xyflow/react`, Zustand |
+| **Android Bridge** | Capacitor + Java (`NotificationListenerService`, `AutoPilotBridgePlugin`) |
+| **Backend (Optional)** | Fastify, BullMQ, Redis, PostgreSQL (Prisma), AES-256-GCM Vault |
+| **AI Providers** | Groq, OpenRouter (`:free`), Google Gemini, Local Ollama |
+
+---
+
+## Project Structure
+```text
+KriyaDeck/
+├── apps/
+│   ├── web/              # Next.js 15 UI + Capacitor Android wrapper
+│   ├── api/              # Optional Fastify REST API + auth + credentials vault
+│   └── worker/           # Optional BullMQ background workflow runner
+├── packages/
+│   ├── workflow-engine/  # DAG validation & execution runner
+│   ├── nodes/            # Built-in node handlers (AI, HTTP, FS, Postgres, Browser)
+│   ├── ai/               # Provider routing & workflow synthesizer
+│   ├── database/         # Prisma schema & seed scripts
+│   ├── shared/           # Shared Zod schemas, types & crypto helpers
+│   └── config/           # Environment config validation
+├── docs/
+│   └── kriyadeck_showcase.png
+├── docker-compose.yml
+├── CONTRIBUTING.md
+├── SECURITY.md
+└── LICENSE
+```
+
+---
+
+## Quick Start
+
+### 1. Standalone Android APK (No Backend Needed)
+Prerequisites: **Node.js 20+**, **pnpm 9+**, **JDK 21**, **Android SDK**.
 ```bash
 pnpm install
-cp .env.example .env
-pnpm build
-pnpm db:generate
-pnpm db:push
-pnpm dev
-```
-Open `http://localhost:3000`.
-
-## Quick Start (Docker Compose)
-```bash
-cp .env.example .env
-# Set unique JWT_SECRET and ENCRYPTION_KEY in .env
-docker compose up --build -d
-```
-
-## Build Android APK (Capacitor)
-Prerequisites: **JDK 21**, **Android SDK**, **pnpm**.
-
-```bash
 cd apps/web
 pnpm exec next build
 pnpm exec cap sync android
@@ -57,12 +108,48 @@ cd android
 ./gradlew assembleDebug
 ```
 Install `apps/web/android/app/build/outputs/apk/debug/app-debug.apk`.
+Open **Settings → Free Phone AI** to add a free key from [Groq](https://console.groq.com), [OpenRouter](https://openrouter.ai), or [Google AI Studio](https://aistudio.google.com).
 
-## Security Notes
-- `.gitignore` excludes `.env`, `local.properties`, `node_modules/`, build outputs, `*.apk`, and keystores.
-- No API keys, tokens, or personal phone numbers are hardcoded anywhere in the repo.
-- LinkedIn & social posting workflows include mandatory **Human-in-the-Loop approval gates**.
-- Package ID remains `ai.autopilot.app` so existing local installs upgrade smoothly without data loss.
+### 2. Full Stack on PC (Optional)
+Prerequisites: **Node.js 20+**, **pnpm 9+**, **PostgreSQL 16**, **Redis 7** (or Docker).
+```bash
+cp .env.example .env
+# Set unique JWT_SECRET and ENCRYPTION_KEY in .env
+docker compose up --build -d
+```
+Or run locally:
+```bash
+pnpm install && pnpm build && pnpm db:generate && pnpm db:push && pnpm dev
+```
+Open `http://localhost:3000`.
+
+### 3. Local Offline AI (Ollama on PC)
+```bash
+ollama pull llama3.2
+ollama serve
+```
+
+---
+
+## Honest Android OS Boundaries
+- **SMS Auto-Block:** Android 10–16 only permits the default SMS app (e.g., Google Messages) to silently block/report spam SMS. KriyaDeck flags suspicious SMS alerts with a high-priority reminder so you can tap **Block & Report Spam**.
+- **Cross-App Cache Clearing:** `CLEAR_APP_CACHE` is restricted to system apps; KriyaDeck does not abuse Accessibility APIs to automate Settings taps.
+- **On-Device Model Isolation:** Android blocks third-party apps from reading private model sandboxes of other apps (like Google AI Edge Gallery).
+- **Package ID:** Kept as `ai.autopilot.app` so existing local installations upgrade seamlessly without losing saved workflows.
+
+---
+
+## Roadmap
+- [ ] On-device JSON export/import backup for workflows
+- [ ] Scheduled quiet-hours rules per preset
+- [ ] More 1-tap connector cards (WhatsApp, Gmail, Telegram, Instagram)
+- [ ] Optional opt-in offline LiteRT / Gemma support
+
+---
+
+## Security & Contributing
+- See [SECURITY.md](SECURITY.md) for security architecture and reporting guidelines.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute presets, nodes, or fixes.
 
 ## License
-Personal / Portfolio Project — feel free to learn from it, customize it, and build your own workflows.
+Released under the [MIT License](LICENSE) — © 2026 **Prince Mewara**.
