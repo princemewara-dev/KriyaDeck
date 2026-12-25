@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/kriyadeck_icon.png" alt="KriyaDeck Icon" width="88" />
+
 # KriyaDeck
 
 **Think `n8n` — built to live right on your Android phone instead of a 24/7 server.**
